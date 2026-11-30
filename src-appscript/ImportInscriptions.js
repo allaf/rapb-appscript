@@ -608,9 +608,9 @@ function updateImportRemark_(
     created &&
     !currentValue
       .toLowerCase()
-      .includes('ligne créée par le script')
+      .includes('import pdf')
   ) {
-    additions.push('Ligne créée par le script');
+    additions.push('import pdf');
   }
 
   if (additions.length === 0) {
