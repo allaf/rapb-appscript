@@ -220,8 +220,7 @@ function parseRegistrationPdf_(text) {
   const normalizedText = normalizeText_(text);
 
   let section;
-
-  if (normalizedText.includes('boxe enfant/ado')) {
+  if (/\bboxe\s+(?:enfant\s*\/\s*ado|ado)\b/.test(normalizedText)) {
     section = 'ENFANTS';
   } else if (
     normalizedText.includes('boxe competiteur/amateur')
