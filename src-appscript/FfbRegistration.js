@@ -112,15 +112,15 @@ function prepareFfbRegistration() {
     throw new Error('Le nom de l’enfant est vide.');
   }
 
-  if (!birthDate) {
+  if (isEnfant && !birthDate) {
     throw new Error('La date de naissance est vide.');
   }
 
-  if (!email) {
+  if (isEnfant && !email) {
     throw new Error('L’adresse e-mail est vide.');
   }
 
-  if (!phone) {
+  if (isEnfant && !phone) {
     throw new Error('Le téléphone est vide.');
   }
 
