@@ -6,6 +6,7 @@ const FFB_REGISTRATION_PROPERTY = 'FFB_PENDING_REGISTRATION';
  * Cette première version est volontairement limitée au tableau ENFANTS.
  */
 function prepareFfbRegistration() {
+
   const sheet = SpreadsheetApp.getActiveSheet();
   const range = sheet.getActiveRange();
 
@@ -15,18 +16,45 @@ function prepareFfbRegistration() {
 
   const row = range.getRow();
 
-  const config = REGISTRATION_IMPORT.SECTIONS.ENFANTS;
-  const section = findSection_(sheet, config.title);
+  let config;
+  let section;
 
-  if (row <= section.headerRow || row > section.endRow) {
+  for (const key of ['ENFANTS', 'AMATEURS']) {
+    const candidateConfig = REGISTRATION_IMPORT.SECTIONS[key];
+    if (!candidateConfig) continue;
+
+    let candidateSection;
+    try {
+      candidateSection = findSection_(sheet, candidateConfig.title);
+    } catch (error) {
+      // Ce tableau peut être absent de l’onglet actif.
+      console.warn(`Recherche du tableau ${key} : ${error.message}`);
+      continue;
+    }
+
+    if (
+        candidateSection &&
+        row > candidateSection.headerRow &&
+        row <= candidateSection.endRow
+    ) {
+      config = candidateConfig;
+      section = candidateSection;
+      break;
+    }
+  }
+
+  if (!section) {
     throw new Error(
-      'La ligne sélectionnée ne se trouve pas dans le tableau ENFANTS.'
+        'La ligne sélectionnée ne se trouve ni dans le tableau ENFANTS ni dans le tableau AMATEUR.'
     );
   }
 
   const columns = config.columns;
+  const isEnfant = config === REGISTRATION_IMPORT.SECTIONS.ENFANTS;
 
-  const firstName = getCellText_(
+  const firstNameCell = sheet.getRange(row, columns.firstName);
+
+  const firstNameTxt = getCellText_(
     sheet,
     row,
     columns.firstName
@@ -72,11 +100,11 @@ function prepareFfbRegistration() {
    * Si le nom du parent n'est pas renseigné,
    * on reprend celui de l'enfant.
    */
-  if (!parentLastName) {
+  if (isEnfant && !parentLastName) {
     parentLastName = lastName;
   }
 
-  if (!firstName) {
+  if (!firstNameTxt) {
     throw new Error('Le prénom de l’enfant est vide.');
   }
 
@@ -96,15 +124,17 @@ function prepareFfbRegistration() {
     throw new Error('Le téléphone est vide.');
   }
 
-  if (!parentFirstName) {
+  if (isEnfant && !parentFirstName) {
     throw new Error('Le prénom du parent est vide.');
   }
 
   const registration = {
-    type: 'ENFANT',
+    type: isEnfant ? 'ENFANT' : 'AMATEUR',
 
-    firstName,
+    firstName: firstNameTxt,
     lastName: lastName.toUpperCase(),
+
+    ffbProfileUrl: firstNameCell.getRichTextValue()?.getLinkUrl() || "",
 
     birthDate,
 
